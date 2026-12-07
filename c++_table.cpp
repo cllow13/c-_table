@@ -4,6 +4,8 @@
 #include "c++_table.h"
 #include <stdio.h>
 #include <windows.h>
+#include <conio.h>
+#include <stdlib.h>
 
 const int MAX_STR_LEN = 100;
 
@@ -48,7 +50,7 @@ int readInt() {
 bool readLine(char* dest, int size) {
 	if (fgets(dest, size, stdin) == NULL) {
 		dest[0] = '\0';
-		reutrn false;
+		return false;
 	}
 
 	int len = m_strlen(dest);
@@ -200,15 +202,157 @@ void databaseRemoveTable(Database* db, int index) {
 	db->tableCount--;
 }
 
-void databaseFreeMemory(DAtabase* db) {
+void databaseFreeMemory(Database* db) {
 	for (int i = 0; i < db->tableCount; i++) {
 		tableFreeMemory(&db->tables[i]) 
 	}
 	delete[] db->tables;
 }
 
+void pause() {
+    printf("\nнажмите любую клавишу для продолжения");
+    _getch();
+}
+
+int runMenu(char* title, char** items, int itemCount) {
+    if (itemCount <= 0) {
+        system("cls");
+        printf("===== %s =====\n\n", title);
+        printf("список пуст. Нажмите на любую клавишу");
+        return -1;
+    }
+
+    int selected = 0;
+    while (true) {
+        system("cls");
+        printf("===== %s =====\n\n", title);
+        for (int i = 0; i < itemCount; i++) {
+            if (i == selected) {
+                printf("-> %s\n", items[i]);
+            }
+            else {
+                printf("   %s\n", items[i]);
+            }
+        }
+
+        int key = _getch();
+        if (key == 224) {
+            key = _getch();
+            if (key == 72)
+                selected = (selected -1 + itemCount) % itemCount;
+            else if (key == 80)
+                selected = (selected + 1) % itemCount;
+        }
+        else if (key == 13)
+            return selected;
+    }
+}
+
+bool chooseTableIndex(Database* db, char* title, int* index) {
+    char** names = new char* [db->tableCount];
+    for (int i = 0; i < db->tableCount; i++) {
+        names[i] = db->tables[i].name;
+    }
+
+    *index = runMenu(title, names, db->tableCount);
+    delete[] names;
+    return *index >= 0 && *index < db->tableCount;
+}
+
+
+
+void CreateTableDialog(Database* db) {
+    char tableName[MAX_STR_LEN];
+    printf("введите название таблицы: ");
+    if (!readLine(tableName, MAX_STR_LEN)) {
+        printf("создание отменено\n");
+        pause();
+        return;
+    }
+
+    int cols = 0;
+    printf("введите количество колонок: ");
+    cols = readInt();
+
+    if (cols <= 0) {
+        printf("количество колонок должно быть больше нуля\n")ж
+        pause();
+        return;
+    }
+
+    Table t;
+    tableInit(&t, tableName, cols);
+
+    printf("\nввод названий колонок");
+    for (int i = 0; i < cols; i++) {
+        printf("название колонки %d: ", i + 1);
+        if (!readLine(t.columns[i], MAX_STR_LEN)) {
+            tableFreeMemory(&t);
+            printf("\nсоздание отменено\n");
+            pause();
+            return;
+        }
+    }
+
+    databaseAddTable(db, &t);
+    printf("\nтаблица '%s' успешно создана\n", tableName);
+    pause();
+}
+
+void SelectTableDialog(Database* db) {
+    if (db->tableCount == 0) {
+        printf("в бд нет таблиц. Сначала создайте её\n");
+        pause();
+        return;
+    }
+
+    int index = 0;
+    if (chooseTableIndex(db,"выберите таблицу", &index)) {
+        manageTable(&db->tables[index]);
+    }
+}
+
+void DeleteTableDialog(Database* db) {
+    
+}
 
 int main()
 {
-	
+	setlocale(LC_ALL, ".ACP");
+
+    Database db;
+    databaseInit(&db);
+    
+    char* mainMenuItems[] = {
+        "Создать новую таблицу",
+        "Выбрать табицу",
+        "Удалить таблицу",
+        "Выход"};
+
+        while (true) {
+            if (feof(stdin))
+            break;
+
+            int choice = runMenu("главное меню", mainMenuItems, 4);
+            system("cls");
+
+            switch (choice) {
+            case 0:
+                CreateTableDialog(&db);
+                break;
+            case 1:
+                SelectTableDialog(&db);
+                break;
+            case 2:
+                DeleteTableDialog(&db);
+                break;
+            case 3:
+                break;
+            default:
+                break;
+            }
+        }
+
+        databaseFreeMemory(&db);
+        return 0;
 }
