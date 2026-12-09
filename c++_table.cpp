@@ -7,6 +7,8 @@
 #include <conio.h>
 #include <stdlib.h>
 
+#pragma warning(disable: 4996)
+
 const int MAX_STR_LEN = 100;
 
 int m_strlen(char* str) {
@@ -35,17 +37,7 @@ bool m_streq(char* str1, char* str2) {
 	return str1[i] == str2[i];
 }
 
-int readInt() {
-	char buffer[MAX_STR_LEN];
-	int value = 0;
-	while (true) {
-		if (!readLine(buffer, MAX_STR_LEN))
-			return 0;
-		if (sscanf(buffer, "%d", &value) == 1)
-			return value;
-		printf("ошибка ввода. Введите число: ");
-	}
-}
+
 
 bool readLine(char* dest, int size) {
 	if (fgets(dest, size, stdin) == NULL) {
@@ -70,6 +62,18 @@ bool readLine(char* dest, int size) {
 	}
 	printf("строка слишком длинная, сохранены первые %d символов. \n", size - 1);
 	return true;
+}
+
+int readInt() {
+	char buffer[MAX_STR_LEN];
+	int value = 0;
+	while (true) {
+		if (!readLine(buffer, MAX_STR_LEN))
+			return 0;
+		if (sscanf(buffer, "%d", &value) == 1)
+			return value;
+		printf("ошибка ввода. Введите число: ");
+	}
 }
 
 struct Row {
@@ -214,7 +218,7 @@ void pause() {
     _getch();
 }
 
-int runMenu(char* title, char** items, int itemCount) {
+int runMenu(const char* title, const char** items, int itemCount) {
     if (itemCount <= 0) {
         system("cls");
         printf("===== %s =====\n\n", title);
@@ -248,8 +252,8 @@ int runMenu(char* title, char** items, int itemCount) {
     }
 }
 
-bool chooseTableIndex(Database* db, char* title, int* index) {
-    char** names = new char* [db->tableCount];
+bool chooseTableIndex(Database* db, const char* title, int* index) {
+    const char** names = new const char* [db->tableCount];
     for (int i = 0; i < db->tableCount; i++) {
         names[i] = db->tables[i].name;
     }
@@ -299,19 +303,6 @@ void CreateTableDialog(Database* db) {
     pause();
 }
 
-void SelectTableDialog(Database* db) {
-    if (db->tableCount == 0) {
-        printf("в бд нет таблиц. Сначала создайте её\n");
-        pause();
-        return;
-    }
-
-    int index = 0;
-    if (chooseTableIndex(db,"выберите таблицу", &index)) {
-        manageTable(&db->tables[index]);
-    }
-}
-
 void DeleteTableDialog(Database* db) {
     if (db->tableCount == 0) {
 		printf("нет таблиц для удаления\n");
@@ -333,49 +324,6 @@ void DeleteTableDialog(Database* db) {
 	pause();
 }
 
-void manageTable(Table* t) {
-	char* items[] = {
-		"добавить строку",
-		"отобразить список всех строк",
-		"отобразить одну строку по ID",
-		"обновить строку",
-		"искать строку по полю",
-		"очистить таблицу",
-		"назад"};
-
-	while (true) {
-		if (feof(stdin))
-		break;
-
-		int choice = runMenu(t->name, items, 7);
-		system("cls");
-
-		switch (choice) {
-		case 0:
-			addRowDialog(t);
-			break;
-		case 1:
-			tablePrintAll(t);
-			break;
-		case 2:
-			showOneRowById(t);
-			break;
-		case 3:
-			updateDialog(t);
-			break;
-		case 4:
-			searchDialog(t);
-			break;
-		case 5:
-			tableClearRows(t);
-			printf("таблица очищена (строки удаленыБ структура сохранена\n)");
-			pause();
-			break;		
-		default:
-			break;
-		}
-	}
-}
 
 void addRowDialog(Table* t) {
 	if (t->colCount <= 0) {
@@ -438,7 +386,7 @@ bool tableValidId(Table* t, int id) {
 	return id >= 0 && id < t->rowCount;
 }
 
-bool readRowId(Table* t, int* id, char* title) {
+bool readRowId(Table* t, int* id, const char* title) {
 	printf("%s\n", title);
 	printf("от 0 до %d: ", t->rowCount - 1);
 	*id = readInt();
@@ -490,6 +438,64 @@ void searchDialog(Table* t) {
 	}
 }
 
+
+void manageTable(Table* t) {
+	const char* items[] = {
+		"добавить строку",
+		"отобразить список всех строк",
+		"отобразить одну строку по ID",
+		"обновить строку",
+		"искать строку по полю",
+		"очистить таблицу",
+		"назад" };
+
+	while (true) {
+		if (feof(stdin))
+			break;
+
+		int choice = runMenu(t->name, items, 7);
+		system("cls");
+
+		switch (choice) {
+		case 0:
+			addRowDialog(t);
+			break;
+		case 1:
+			tablePrintAll(t);
+			break;
+		case 2:
+			showOneRowById(t);
+			break;
+		case 3:
+			updateDialog(t);
+			break;
+		case 4:
+			searchDialog(t);
+			break;
+		case 5:
+			tableClearRows(t);
+			printf("таблица очищена (строки удаленыБ структура сохранена\n)");
+			pause();
+			break;
+		default:
+			break;
+		}
+	}
+}
+
+void SelectTableDialog(Database* db) {
+	if (db->tableCount == 0) {
+		printf("в бд нет таблиц. Сначала создайте её\n");
+		pause();
+		return;
+	}
+
+	int index = 0;
+	if (chooseTableIndex(db, "выберите таблицу", &index)) {
+		manageTable(&db->tables[index]);
+	}
+}
+
 int main()
 {
 	setlocale(LC_ALL, ".ACP");
@@ -497,7 +503,7 @@ int main()
     Database db;
     databaseInit(&db);
     
-    char* mainMenuItems[] = {
+    const char* mainMenuItems[] = {
         "Создать новую таблицу",
         "Выбрать табицу",
         "Удалить таблицу",

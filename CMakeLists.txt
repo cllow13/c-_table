@@ -3,6 +3,7 @@
 #
 
 # Добавьте источник в исполняемый файл этого проекта.
+cmake_minimum_required(VERSION 3.12)
 add_executable (c++_table "c++_table.cpp" "c++_table.h")
 
 if (CMAKE_VERSION VERSION_GREATER 3.12)
