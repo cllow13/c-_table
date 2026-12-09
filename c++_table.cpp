@@ -1,11 +1,14 @@
-﻿// c++_table.cpp: определяет точку входа для приложения.
+﻿// CMakeProject2.cpp: определяет точку входа для приложения.
 //
 
-#include "c++_table.h"
+#include <locale.h>
+#include <wchar.h>
 #include <stdio.h>
 #include <windows.h>
 #include <conio.h>
 #include <stdlib.h>
+
+#pragma warning(disable: 4996)
 
 const int MAX_STR_LEN = 100;
 
@@ -16,7 +19,7 @@ int m_strlen(char* str) {
 	return len;
 }
 
-void m_strcopy(char* src, char* dest) {
+void m_strcopy(char* dest, char* src) {
 	int i = 0;
 	while (src[i] != '\0') {
 		dest[i] = src[i];
@@ -27,24 +30,12 @@ void m_strcopy(char* src, char* dest) {
 
 bool m_streq(char* str1, char* str2) {
 	int i = 0;
-	while (str1[i] != '\0' && str2 != '\0') {
+	while (str1[i] != '\0' && str2[i] != '\0') {
 		if (str1[i] != str2[i])
 			return false;
 		i++;
 	}
 	return str1[i] == str2[i];
-}
-
-int readInt() {
-	char buffer[MAX_STR_LEN];
-	int value = 0;
-	while (true) {
-		if (!readLine(buffer, MAX_STR_LEN))
-			return 0;
-		if (sscanf(buffer, "%d", &value) == 1)
-			return value;
-		printf("ошибка ввода. Введите число: ");
-	}
 }
 
 bool readLine(char* dest, int size) {
@@ -70,6 +61,18 @@ bool readLine(char* dest, int size) {
 	}
 	printf("строка слишком длинная, сохранены первые %d символов. \n", size - 1);
 	return true;
+}
+
+int readInt() {
+	char buffer[MAX_STR_LEN];
+	int value = 0;
+	while (true) {
+		if (!readLine(buffer, MAX_STR_LEN))
+			return 0;
+		if (sscanf(buffer, "%d", &value) == 1)
+			return value;
+		printf("ошибка ввода. Введите число: ");
+	}
 }
 
 struct Row {
@@ -118,7 +121,7 @@ void tableInit(Table* t, char* tableName, int tableColCount) {
 }
 
 void tableAddRow(Table* t, char** values) {
-	if(t->colCount <= 0)
+	if (t->colCount <= 0)
 		return;
 
 	if (t->rowCount >= t->rowCapacity) {
@@ -210,110 +213,97 @@ void databaseFreeMemory(Database* db) {
 }
 
 void pause() {
-    printf("\nнажмите любую клавишу для продолжения");
-    _getch();
+	printf("\nнажмите любую клавишу для продолжения");
+	_getch();
 }
 
-int runMenu(char* title, char** items, int itemCount) {
-    if (itemCount <= 0) {
-        system("cls");
-        printf("===== %s =====\n\n", title);
-        printf("список пуст. Нажмите на любую клавишу");
-        return -1;
-    }
+int runMenu(const char* title, const char** items, int itemCount) {
+	if (itemCount <= 0) {
+		system("cls");
+		printf("===== %s =====\n\n", title);
+		printf("список пуст. Нажмите на любую клавишу");
+		return -1;
+	}
 
-    int selected = 0;
-    while (true) {
-        system("cls");
-        printf("===== %s =====\n\n", title);
-        for (int i = 0; i < itemCount; i++) {
-            if (i == selected) {
-                printf("-> %s\n", items[i]);
-            }
-            else {
-                printf("   %s\n", items[i]);
-            }
-        }
+	int selected = 0;
+	while (true) {
+		system("cls");
+		printf("===== %s =====\n\n", title);
+		for (int i = 0; i < itemCount; i++) {
+			if (i == selected) {
+				printf("-> %s\n", items[i]);
+			}
+			else {
+				printf("   %s\n", items[i]);
+			}
+		}
 
-        int key = _getch();
-        if (key == 224) {
-            key = _getch();
-            if (key == 72)
-                selected = (selected -1 + itemCount) % itemCount;
-            else if (key == 80)
-                selected = (selected + 1) % itemCount;
-        }
-        else if (key == 13)
-            return selected;
-    }
+		int key = _getch();
+		if (key == 224) {
+			key = _getch();
+			if (key == 72)
+				selected = (selected - 1 + itemCount) % itemCount;
+			else if (key == 80)
+				selected = (selected + 1) % itemCount;
+		}
+		else if (key == 13)
+			return selected;
+	}
 }
 
-bool chooseTableIndex(Database* db, char* title, int* index) {
-    char** names = new char* [db->tableCount];
-    for (int i = 0; i < db->tableCount; i++) {
-        names[i] = db->tables[i].name;
-    }
+bool chooseTableIndex(Database* db, const char* title, int* index) {
+	const char** names = new const char* [db->tableCount];
+	for (int i = 0; i < db->tableCount; i++) {
+		names[i] = db->tables[i].name;
+	}
 
-    *index = runMenu(title, names, db->tableCount);
-    delete[] names;
-    return *index >= 0 && *index < db->tableCount;
+	*index = runMenu(title, names, db->tableCount);
+	delete[] names;
+	return *index >= 0 && *index < db->tableCount;
 }
 
 
 
 void CreateTableDialog(Database* db) {
-    char tableName[MAX_STR_LEN];
-    printf("введите название таблицы: ");
-    if (!readLine(tableName, MAX_STR_LEN)) {
-        printf("создание отменено\n");
-        pause();
-        return;
-    }
+	char tableName[MAX_STR_LEN];
+	printf("введите название таблицы: ");
+	if (!readLine(tableName, MAX_STR_LEN)) {
+		printf("создание отменено\n");
+		pause();
+		return;
+	}
 
-    int cols = 0;
-    printf("введите количество колонок: ");
-    cols = readInt();
+	int cols = 0;
+	printf("введите количество колонок: ");
+	cols = readInt();
 
-    if (cols <= 0) {
-        printf("количество колонок должно быть больше нуля\n");
-        pause();
-        return;
-    }
+	if (cols <= 0) {
+		printf("количество колонок должно быть больше нуля\n");
+		pause();
+		return;
+	}
 
-    Table t;
-    tableInit(&t, tableName, cols);
+	Table t;
+	tableInit(&t, tableName, cols);
 
-    printf("\nввод названий колонок");
-    for (int i = 0; i < cols; i++) {
-        printf("название колонки %d: ", i + 1);
-        if (!readLine(t.columns[i], MAX_STR_LEN)) {
-            tableFreeMemory(&t);
-            printf("\nсоздание отменено\n");
-            pause();
-            return;
-        }
-    }
+	printf("\nввод названий колонок\n");
+	for (int i = 0; i < cols; i++) {
+		printf("название колонки %d: ", i + 1);
+		if (!readLine(t.columns[i], MAX_STR_LEN)) {
+			tableFreeMemory(&t);
+			printf("\nсоздание отменено\n");
+			pause();
+			return;
+		}
+	}
 
-    databaseAddTable(db, &t);
-    printf("\nтаблица '%s' успешно создана\n", tableName);
-    pause();
-}
-
-void SelectTableDialog(Database* db) {
-    if (db->tableCount == 0) {
-        printf("в бд нет таблиц. Сначала создайте её\n");
-        pause();
-        return;
-    }
-
-    int index = 0;
-    if (chooseTableIndex(db,"выберите таблицу", &index)) {
-        manageTable(&db->tables[index]);
-    }
+	databaseAddTable(db, &t);
+	printf("\nтаблица '%s' успешно создана\n", tableName);
+	pause();
 }
 
 void DeleteTableDialog(Database* db) {
-    if (db->tableCount == 0) {
+	if (db->tableCount == 0) {
 		printf("нет таблиц для удаления\n");
 		pause();
 		return;
@@ -333,49 +323,6 @@ void DeleteTableDialog(Database* db) {
 	pause();
 }
 
-void manageTable(Table* t) {
-	char* items[] = {
-		"добавить строку",
-		"отобразить список всех строк",
-		"отобразить одну строку по ID",
-		"обновить строку",
-		"искать строку по полю",
-		"очистить таблицу",
-		"назад"};
-
-	while (true) {
-		if (feof(stdin))
-		break;
-
-		int choice = runMenu(t->name, items, 7);
-		system("cls");
-
-		switch (choice) {
-		case 0:
-			addRowDialog(t);
-			break;
-		case 1:
-			tablePrintAll(t);
-			break;
-		case 2:
-			showOneRowById(t);
-			break;
-		case 3:
-			updateDialog(t);
-			break;
-		case 4:
-			searchDialog(t);
-			break;
-		case 5:
-			tableClearRows(t);
-			printf("таблица очищена (строки удаленыБ структура сохранена\n)");
-			pause();
-			break;		
-		default:
-			break;
-		}
-	}
-}
 
 void addRowDialog(Table* t) {
 	if (t->colCount <= 0) {
@@ -401,7 +348,7 @@ void addRowDialog(Table* t) {
 			return;
 		}
 	}
-	
+
 	tableAddRow(t, values);
 	for (int i = 0; i < t->colCount; i++) {
 		delete[] values[i];
@@ -415,30 +362,30 @@ void tablePrintAll(Table* t) {
 	printf("===== %s =====\n", t->name);
 	if (t->rowCount == 0) {
 		printf("таблица пустая\n");
-		pause();
 		return;
 	}
 
+	printf("    ");
 	for (int i = 0; i < t->colCount; i++) {
-		printf("%s\t| ", t->columns[i]);
+		printf("%s    | ", t->columns[i]);
 	}
 	printf("\n");
 
 	for (int i = 0; i < t->rowCount; i++) {
 		printf("[%d] ", i);
 		for (int j = 0; j < t->colCount; j++) {
-			printf("%s\t| ", t->rows[i].data[j]);
+			printf("%s    | ", t->rows[i].data[j]);
 		}
 		printf("\n");
 	}
-	
+
 }
 
 bool tableValidId(Table* t, int id) {
 	return id >= 0 && id < t->rowCount;
 }
 
-bool readRowId(Table* t, int* id, char* title) {
+bool readRowId(Table* t, int* id, const char* title) {
 	printf("%s\n", title);
 	printf("от 0 до %d: ", t->rowCount - 1);
 	*id = readInt();
@@ -455,7 +402,7 @@ void tablePrintOneRow(Table* t, int id) {
 	}
 
 	printf("строка [%d]\n", id);
-	for (int i = 0; i < t->colCount; i++) 
+	for (int i = 0; i < t->colCount; i++)
 		printf("%s: %s\n", t->columns[i], t->rows[id].data[i]);
 }
 
@@ -474,59 +421,227 @@ void showOneRowById(Table* t) {
 	pause();
 }
 
-void updateDialog(Table* t) {
-	if (t->rowCount == 0) {
-		printf("таблица пустая\n");
-		pause();
-		return;
+void tableUpdateRow(Table* t, int id, char** values) {
+	if (!tableValidId(t, id)) 
+		return;               
+	for (int i = 0; i < t->colCount; i++) {
+		m_strcopy(t->rows[id].data[i], values[i]); 
 	}
 }
 
-void searchDialog(Table* t) {
-	if (t->rowCount == 0) {
-		printf("таблица пустая\n");
+void updateDialog(Table* t)
+{
+	if (t->rowCount == 0)
+	{
+		printf("Таблица пустая\n");
 		pause();
 		return;
+	}
+
+	int id = 0;
+
+	if (!readRowId(t, &id, "Введите ID для обновления"))
+	{
+		printf("Неверный ID\n");
+		pause();
+		return;
+	}
+
+	printf("\nВведите новые значения\n");
+	char** values = new char* [t->colCount];
+
+	for (int i = 0; i < t->colCount; i++)
+	{
+		values[i] = new char[MAX_STR_LEN];
+		values[i][0] = '\0';
+		printf("%s (текущее: %s): ", t->columns[i], t->rows[id].data[i]);
+
+		if (!readLine(values[i], MAX_STR_LEN))
+		{
+			for (int j = 0; j < t->colCount; j++)
+			{
+				delete[] values[j];
+			}
+			delete[] values;
+			printf("Обновление отменено\n");
+			pause();
+			return;
+		}
+	}
+
+	tableUpdateRow(t, id, values);
+
+	for (int i = 0; i < t->colCount; i++)
+	{
+		delete[] values[i];
+	}
+	delete[] values;
+
+	printf("Строка обновлена\n");
+	pause();
+}
+
+int tableFindByField(Table* t, int colIndex, char* query) {
+	if (colIndex < 0 || colIndex >= t->colCount)
+		return -1;                              
+	for (int i = 0; i < t->rowCount; i++) {
+		if (m_streq(t->rows[i].data[colIndex], query)) 
+			return i;                                  
+	}
+	return -1;
+}
+
+bool readColumnChoice(Table* t, int* colIndex) {
+	*colIndex = runMenu("Выберите поле для поиска", (const char**)t->columns, t->colCount);
+	system("cls");
+	return *colIndex >= 0 && *colIndex < t->colCount;
+}
+
+void searchDialog(Table* t)
+{
+	if (t->rowCount == 0)
+	{
+		printf("Таблица пустая\n");
+		pause();
+		return;
+	}
+
+	if (t->colCount <= 0)
+	{
+		printf("В таблице нет колонок, поиск невозможен\n");
+		pause();
+		return;
+	}
+
+	int colIndex = 0;
+
+	if (!readColumnChoice(t, &colIndex))
+	{
+		printf("Поле для поиска не выбрано\n");
+		pause();
+		return;
+	}
+
+	char query[MAX_STR_LEN];
+	printf("Ищем в поле '%s'. Введите значение: ", t->columns[colIndex]);
+
+	if (!readLine(query, MAX_STR_LEN))
+	{
+		printf("Поиск отменён\n");
+		pause();
+		return;
+	}
+
+	int id = tableFindByField(t, colIndex, query);
+
+	printf("\nРезультаты поиска:\n");
+
+	if (id < 0)
+		printf("Совпадений не найдено\n");
+	else
+		tablePrintOneRow(t, id);
+
+	pause();
+}
+
+void manageTable(Table* t) {
+	const char* items[] = {
+		"добавить строку",
+		"отобразить список всех строк",
+		"отобразить одну строку по ID",
+		"обновить строку",
+		"искать строку по полю",
+		"очистить таблицу",
+		"назад" };
+
+	while (true) {
+		if (feof(stdin))
+			break;
+
+		int choice = runMenu(t->name, items, 7);
+		system("cls");
+
+		switch (choice) {
+		case 0:
+			addRowDialog(t);
+			break;
+		case 1:
+			tablePrintAll(t);
+			pause();
+			break;
+		case 2:
+			showOneRowById(t);
+			break;
+		case 3:
+			updateDialog(t);
+			break;
+		case 4:
+			searchDialog(t);
+			break;
+		case 5:
+			tableClearRows(t);
+			printf("таблица очищена (строки удалены, структура сохранена)\n");
+			pause();
+			break;
+		case 6:
+			return;
+		default:
+			break;
+		}
+	}
+}
+
+void SelectTableDialog(Database* db) {
+	if (db->tableCount == 0) {
+		printf("в бд нет таблиц. Сначала создайте её\n");
+		pause();
+		return;
+	}
+
+	int index = 0;
+	if (chooseTableIndex(db, "выберите таблицу", &index)) {
+		manageTable(&db->tables[index]);
 	}
 }
 
 int main()
 {
-	setlocale(LC_ALL, ".ACP");
+	setlocale(LC_ALL, "");
+	wchar_t text[100];
 
-    Database db;
-    databaseInit(&db);
-    
-    char* mainMenuItems[] = {
-        "Создать новую таблицу",
-        "Выбрать табицу",
-        "Удалить таблицу",
-        "Выход"};
+	Database db;
+	databaseInit(&db);
 
-        while (true) {
-            if (feof(stdin))
-            break;
+	const char* mainMenuItems[] = {
+		"Создать новую таблицу",
+		"Выбрать табицу",
+		"Удалить таблицу",
+		"Выход" };
 
-            int choice = runMenu("главное меню", mainMenuItems, 4);
-            system("cls");
+	while (true) {
+		if (feof(stdin))
+			break;
 
-            switch (choice) {
-            case 0:
-                CreateTableDialog(&db);
-                break;
-            case 1:
-                SelectTableDialog(&db);
-                break;
-            case 2:
-                DeleteTableDialog(&db);
-                break;
-            case 3:
-                break;
-            default:
-                break;
-            }
-        }
+		int choice = runMenu("главное меню", mainMenuItems, 4);
+		system("cls");
 
-        databaseFreeMemory(&db);
-        return 0;
+		switch (choice) {
+		case 0:
+			CreateTableDialog(&db);
+			break;
+		case 1:
+			SelectTableDialog(&db);
+			break;
+		case 2:
+			DeleteTableDialog(&db);
+			break;
+		case 3:
+			return 0;
+		default:
+			break;
+		}
+	}
+
+	databaseFreeMemory(&db);
+	return 0;
 }
